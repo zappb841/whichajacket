@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>What Jacket Today?</title>
+</head>
+<body>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <div class="screen active" id="screen-welcome">
+    <div class="welcome-box"></div>
+    <h1>What Jacket Today?</h1>
+    <p class="subtitle">Answer a few questions and we'll pick the right jacket from your closet.</p>
+    <button class="btn" onclick="startQuiz()">Start</button>
+  </div>
+
+  <div class="screen" id="screen-quiz">
+    <div class="quiz-body" id="quiz-body"></div>
+    <div class="quiz-nav">
+      <button class="nav-btn" id="btn-back" onclick="prevQ()">back</button>
+      <button class="nav-btn" id="btn-next" onclick="nextQ()">next</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-result">
+    <p class="result-label">Wear today</p>
+    <h2 class="result-name" id="result-name"></h2>
+    <div class="result-img-box" id="result-img-box"></div>
+    <p class="result-reason" id="result-reason"></p>
+    <button class="btn" onclick="startQuiz()">Try again</button>
+  </div>
+</div>
+
+<script>
+var jackets = [
+  { name: "Jacket 1", image: "", warmth: 5, style: "cozy",   color: "dark",   vibe: "cozy"       },
+  { name: "Jacket 2", image: "", warmth: 3, style: "casual", color: "light",  vibe: "normal"     },
+  { name: "Jacket 3", image: "", warmth: 4, style: "formal", color: "dark",   vibe: "confident"  },
+  { name: "Jacket 4", image: "", warmth: 2, style: "sporty", color: "bright", vibe: "cool"       },
+  { name: "Jacket 5", image: "", warmth: 1, style: "casual", color: "light",  vibe: "happy"      }
+];
+
+var questions = [
+  { id: "temperature", text: "What is the temperature outside?", type: "slider", min: -20, max: 20, unit: "C", defaultVal: 0},
+  { id: "wind", text: "How windy is it?", type: "pills",
+    options: [ { label: "Very windy", value: "high"}, { label: "A little", value: "medium" },{ label: "Calm", value: "none"}]},
+  { id: "precipitation", text: "Is it raining or snowing?", type: "pills",
+    options: [ { label: "Rain",  value: "rain" }, { label: "Snow",  value: "snow" }, { label: "Clear", value: "none" }]},
+  { id: "activity", text: "What are you doing today?", type: "pills",
+    options: [ { label: "Work / School", value: "formal"}, { label: "Errands", value: "casual" }, { label: "Exercise", value: "sporty"  }, { label: "Staying in", value: "cozy" }]},
+  { id: "feeling", text: "How are you feeling today?", type: "pills",
+    options: [{ label: "Confident", value: "confident" }, { label: "Sad", value: "sad"},{ label: "Excited", value: "excited"   }, { label: "Down", value: "down" },{ label: "Normal", value: "normal"} ]},
+  { id: "wantToFeel", text: "How do you want to feel?", type: "pills",
+    options: [{ label: "Powerful", value: "confident" }, { label: "Cozy", value: "cozy"}, { label: "Cool", value: "cool"}, { label: "Happy", value: "happy"}, { label: "Invisible", value: "normal"} ]},
+  {
+    id: "howLong", text: "How long will you be outside?", type: "pills",
+    options: [{ label: "A few minutes", value: "short"  },{ label: "An hour or two", value: "medium" },{ label: "Most of the day", value: "long"  } ]},
+  {
+    id: "priority", text: "What matters more right now?",type: "pills", 
+    options: [{ label: "Staying warm",value: "warmth"},{ label: "Looking good",value: "style"},{ label: "Both equally",value: "both"} ]}
+];
+
+var currentQ = 0;
+var answers = {};
+
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) {
+    s.classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+  document.getElementById('progress-track').style.display =
+    id === 'screen-quiz' ? 'block' : 'none';
+}
+
+function startQuiz() {
+  currentQ = 0;
+  answers = {};
+  showScreen('screen-quiz');
+  renderQ();
+}
+
+function nextQ() {
+  var q = questions[currentQ];
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    renderQ();
+  } else {
+    pickJacket();
+  }
+}
+
+function prevQ() {
+  if (currentQ > 0) { currentQ--; renderQ(); }
+}
+
+function renderQ() {
+  var q = questions[currentQ];
+  var body = document.getElementById('quiz-body');
+  body.innerHTML = '';
+
+
+  var text = document.createElement('p');
+  text.className = 'question-text';
+  text.textContent = q.text;
+  body.appendChild(text);
+
+
+  if (q.type === 'pills') {
+    var opts = document.createElement('div');
+    opts.className = 'options';
+    q.options.forEach(function(o) {
+      var btn = document.createElement('button');
+      btn.className = 'option-btn' + (answers[q.id] === o.value ? ' selected' : '');
+      btn.textContent = o.label;
+      btn.onclick = function() {
+        opts.querySelectorAll('.option-btn').forEach(function(b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        answers[q.id] = o.value;
+        localStorage.setItem('jacketAnswers', JSON.stringify(answers));
+      };
+      opts.appendChild(btn);
+    });
+    body.appendChild(opts);
+
+  } else if (q.type === 'slider') {
+    var wrap = document.createElement('div');
+    wrap.className = 'slider-wrap';
+
+    var labels = document.createElement('div');
+    labels.className = 'slider-labels';
+    labels.innerHTML = '<span>' + q.min + ' ' + q.unit + '</span><span>' + q.max + ' ' + q.unit + '</span>';
+
+    var slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = q.min;
+    slider.max = q.max;
+    slider.value = answers[q.id] !== undefined ? answers[q.id] : q.defaultVal;
+
+    var readout = document.createElement('div');
+    readout.className = 'slider-readout';
+    readout.textContent = slider.value + ' ' + q.unit;
+
+    slider.oninput = function() {
+      readout.textContent = slider.value + ' ' + q.unit;
+      answers[q.id] = parseInt(slider.value);
+      localStorage.setItem('jacketAnswers', JSON.stringify(answers));
+    };
+    if (answers[q.id] === undefined) answers[q.id] = q.defaultVal;
+
+    wrap.appendChild(labels);
+    wrap.appendChild(slider);
+    wrap.appendChild(readout);
+    body.appendChild(wrap);
+  }
+
+
+  document.getElementById('btn-back').style.visibility = currentQ === 0 ? 'hidden' : 'visible';
+  document.getElementById('btn-next').textContent = currentQ === questions.length - 1 ? 'See result' : 'next';
+}
+
+
+
+
+
+
+//USED AI TO DO THIS PART!
+function pickJacket() {
+  var temp   = answers['temperature'] || 0;
+  var wind   = answers['wind']        || 'none';
+  var precip = answers['precipitation'] || 'none';
+  var activity  = answers['activity']   || 'casual';
+  var wantToFeel = answers['wantToFeel'] || 'normal';
+  var howLong = answers['howLong']    || 'short';
+  var priority = answers['priority']  || 'both';
+
+  var scores = jackets.map(function(j) {
+    var score = 0;
+
+    // Needed warmth from temperature
+    var needed = temp <= -10 ? 5 : temp <= -5 ? 4 : temp <= 0 ? 4 : temp <= 5 ? 3 : temp <= 10 ? 2 : 1;
+    if (wind === 'high')     needed = Math.min(5, needed + 1);
+    if (precip !== 'none')   needed = Math.min(5, needed + 1);
+    if (howLong === 'long')  needed = Math.min(5, needed + 1);
+
+    var warmthScore = (5 - Math.abs(j.warmth - needed)) * 2;
+    score += warmthScore;
+    if (priority === 'warmth') score += warmthScore;
+
+    // Style match
+    if (j.style === activity) score += 5;
+
+    // Vibe match
+    if (j.vibe === wantToFeel) score += 6;
+    if (wantToFeel === 'happy'     && j.color  === 'bright') score += 3;
+    if (wantToFeel === 'confident' && j.color  === 'dark')   score += 2;
+    if (priority === 'style' && j.vibe === wantToFeel)       score += 4;
+
+    return { jacket: j, score: score };
+  });
+
+  scores.sort(function(a, b) { return b.score - a.score; });
+  var winner = scores[0].jacket;
+
+  localStorage.setItem('jacketResult', JSON.stringify(winner));
+
+  // Show result
+  document.getElementById('result-name').textContent = winner.name;
+
+  var box = document.getElementById('result-img-box');
+  if (winner.image && winner.image !== '') {
+    box.innerHTML = '<img src="' + winner.image + '" style="width:100%;height:100%;object-fit:contain;border-radius:16px;">';
+  } else {
+    box.innerHTML = '';
+    box.style.background = '#ccc';
+  }
+
+  // Reason
+  var feelMap = { confident:'powerful', cozy:'cozy', cool:'effortlessly cool', happy:'bright', normal:'low-key' };
+  var actMap  = { formal:'your work day', casual:'running errands', sporty:'staying active', cozy:'a chill day' };
+  var parts = ['It is ' + temp + ' C outside'];
+  if (feelMap[wantToFeel]) parts.push('you want to feel ' + feelMap[wantToFeel]);
+  if (actMap[activity])    parts.push('you have ' + actMap[activity]);
+  document.getElementById('result-reason').textContent = parts.join(', ') + '. ' + winner.name + ' is the pick.';
+
+  showScreen('screen-result');
+}
+</script>
+</body>
+</html>
