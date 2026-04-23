@@ -3,88 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>What Jacket Today?</title>
+  <title>What Jacket?</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-<div class="phone">
-  <div class="notch"></div>
+<div class="app">
 
+  <!-- screen 1: welcome -->
   <div class="screen active" id="screen-welcome">
-    <div class="welcome-box"></div>
-    <h1>What Jacket Today?</h1>
+    <h1>What Jacket?</h1>
     <p class="subtitle">Answer a few questions and we'll pick the right jacket from your closet.</p>
+    <!-- calls startQuiz() which resets state and jumps to screen-quiz -->
     <button class="btn" onclick="startQuiz()">Start</button>
   </div>
 
+  <!--screen 2: quiz-->
   <div class="screen" id="screen-quiz">
-    <div class="quiz-body" id="quiz-body"></div>
-    <div class="quiz-nav">
-      <button class="nav-btn" id="btn-back" onclick="prevQ()">back</button>
-      <button class="nav-btn" id="btn-next" onclick="nextQ()">next</button>
+    <div class="gif-box">
+      <img src="Jakcets.gif">
     </div>
+
+    <!-- quiz-body is emptied and rebuilt by renderQ() on each question -->
+    <div id="quiz-body"></div>
+
+    <!-- back / next navigation -->
+    <div class="quiz-nav">
+      <button class="nav-btn" id="btn-back" onclick="prevQ()">Back</button>
+      <button class="nav-btn" id="btn-next" onclick="nextQ()">Next</button>
+    </div>
+
   </div>
 
+  <!-- screen 3: result -->
   <div class="screen" id="screen-result">
-    <p class="result-label">Wear today</p>
-    <h2 class="result-name" id="result-name"></h2>
-    <div class="result-img-box" id="result-img-box"></div>
-    <p class="result-reason" id="result-reason"></p>
+    <h2 id="result-name"></h2>
+    <div id="result-img-box"></div>
+    <p id="result-reason"></p>
+
+    <!-- restart button -->
     <button class="btn" onclick="startQuiz()">Try again</button>
   </div>
 </div>
 
+<script src="data.js"></script>
+
 <script>
-var jackets = [
-  { name: "Jacket 1", image: "", warmth: 5, style: "cozy",   color: "dark",   vibe: "cozy"       },
-  { name: "Jacket 2", image: "", warmth: 3, style: "casual", color: "light",  vibe: "normal"     },
-  { name: "Jacket 3", image: "", warmth: 4, style: "formal", color: "dark",   vibe: "confident"  },
-  { name: "Jacket 4", image: "", warmth: 2, style: "sporty", color: "bright", vibe: "cool"       },
-  { name: "Jacket 5", image: "", warmth: 1, style: "casual", color: "light",  vibe: "happy"      }
-];
+var currentQ = 0;   // index of the question currently shown
+var answers  = {};  // stores user answers
 
-var questions = [
-  { id: "temperature", text: "What is the temperature outside?", type: "slider", min: -20, max: 20, unit: "C", defaultVal: 0},
-  { id: "wind", text: "How windy is it?", type: "pills",
-    options: [ { label: "Very windy", value: "high"}, { label: "A little", value: "medium" },{ label: "Calm", value: "none"}]},
-  { id: "precipitation", text: "Is it raining or snowing?", type: "pills",
-    options: [ { label: "Rain",  value: "rain" }, { label: "Snow",  value: "snow" }, { label: "Clear", value: "none" }]},
-  { id: "activity", text: "What are you doing today?", type: "pills",
-    options: [ { label: "Work / School", value: "formal"}, { label: "Errands", value: "casual" }, { label: "Exercise", value: "sporty"  }, { label: "Staying in", value: "cozy" }]},
-  { id: "feeling", text: "How are you feeling today?", type: "pills",
-    options: [{ label: "Confident", value: "confident" }, { label: "Sad", value: "sad"},{ label: "Excited", value: "excited"   }, { label: "Down", value: "down" },{ label: "Normal", value: "normal"} ]},
-  { id: "wantToFeel", text: "How do you want to feel?", type: "pills",
-    options: [{ label: "Powerful", value: "confident" }, { label: "Cozy", value: "cozy"}, { label: "Cool", value: "cool"}, { label: "Happy", value: "happy"}, { label: "Invisible", value: "normal"} ]},
-  {
-    id: "howLong", text: "How long will you be outside?", type: "pills",
-    options: [{ label: "A few minutes", value: "short"  },{ label: "An hour or two", value: "medium" },{ label: "Most of the day", value: "long"  } ]},
-  {
-    id: "priority", text: "What matters more right now?",type: "pills", 
-    options: [{ label: "Staying warm",value: "warmth"},{ label: "Looking good",value: "style"},{ label: "Both equally",value: "both"} ]}
-];
-
-var currentQ = 0;
-var answers = {};
-
-
-function showScreen(id) {
+// hides all screens, only shows the one with the given id
+function show(id) {
   document.querySelectorAll('.screen').forEach(function(s) {
     s.classList.remove('active');
   });
   document.getElementById(id).classList.add('active');
-  document.getElementById('progress-track').style.display =
-    id === 'screen-quiz' ? 'block' : 'none';
 }
 
 function startQuiz() {
   currentQ = 0;
-  answers = {};
-  showScreen('screen-quiz');
+  answers  = {};
+  show('screen-quiz');
   renderQ();
 }
 
 function nextQ() {
-  var q = questions[currentQ];
   if (currentQ < questions.length - 1) {
     currentQ++;
     renderQ();
@@ -97,128 +80,116 @@ function prevQ() {
   if (currentQ > 0) { currentQ--; renderQ(); }
 }
 
+// creates the HTML for the current question and injects it into #quiz-body
 function renderQ() {
   var q = questions[currentQ];
   var body = document.getElementById('quiz-body');
-  body.innerHTML = '';
 
-
-  var text = document.createElement('p');
-  text.className = 'question-text';
-  text.textContent = q.text;
-  body.appendChild(text);
-
+  // Start with just the question text
+  body.innerHTML = '<p class="question-text">' + q.text + '</p>';
 
   if (q.type === 'pills') {
+    // Build a row of pill buttons, one per option
     var opts = document.createElement('div');
     opts.className = 'options';
+
     q.options.forEach(function(o) {
       var btn = document.createElement('button');
+      // Mark as selected if this option was previously chosen
       btn.className = 'option-btn' + (answers[q.id] === o.value ? ' selected' : '');
       btn.textContent = o.label;
+
       btn.onclick = function() {
+        // Deselect all pills, then select the clicked one
         opts.querySelectorAll('.option-btn').forEach(function(b) { b.classList.remove('selected'); });
         btn.classList.add('selected');
-        answers[q.id] = o.value;
-        localStorage.setItem('jacketAnswers', JSON.stringify(answers));
+        answers[q.id] = o.value; // save the answer
       };
+
       opts.appendChild(btn);
     });
+
     body.appendChild(opts);
 
   } else if (q.type === 'slider') {
-    var wrap = document.createElement('div');
-    wrap.className = 'slider-wrap';
+    // Use stored answer or fall back to the default value
+    var val = answers[q.id] !== undefined ? answers[q.id] : q.defaultVal;
+    answers[q.id] = val; // make sure it's saved even if user doesn't drag
 
-    var labels = document.createElement('div');
-    labels.className = 'slider-labels';
-    labels.innerHTML = '<span>' + q.min + ' ' + q.unit + '</span><span>' + q.max + ' ' + q.unit + '</span>';
-
-    var slider = document.createElement('input');
-    slider.type = 'range';
-    slider.min = q.min;
-    slider.max = q.max;
-    slider.value = answers[q.id] !== undefined ? answers[q.id] : q.defaultVal;
-
-    var readout = document.createElement('div');
-    readout.className = 'slider-readout';
-    readout.textContent = slider.value + ' ' + q.unit;
-
-    slider.oninput = function() {
-      readout.textContent = slider.value + ' ' + q.unit;
-      answers[q.id] = parseInt(slider.value);
-      localStorage.setItem('jacketAnswers', JSON.stringify(answers));
-    };
-    if (answers[q.id] === undefined) answers[q.id] = q.defaultVal;
-
-    wrap.appendChild(labels);
-    wrap.appendChild(slider);
-    wrap.appendChild(readout);
-    body.appendChild(wrap);
+    // Inject slider HTML:
+    //   - readout shows the current value above the track
+    //   - oninput calls updateSlider() on every drag move
+    //   - labels show min and max at the ends of the track
+    body.innerHTML +=
+      '<div class="slider-wrap">' +
+        '<div class="slider-readout" id="readout">' + val + ' ' + q.unit + '</div>' +
+        '<input type="range" min="' + q.min + '" max="' + q.max + '" value="' + val + '" ' +
+          'oninput="updateSlider(this,\'' + q.id + '\',\'' + q.unit + '\')">' +
+        '<div class="slider-labels">' +
+          '<span>' + q.min + ' ' + q.unit + '</span>' +
+          '<span>' + q.max + ' ' + q.unit + '</span>' +
+        '</div>' +
+      '</div>';
   }
 
-
+  // Hide back button on Q1, change next button text on the last question
   document.getElementById('btn-back').style.visibility = currentQ === 0 ? 'hidden' : 'visible';
   document.getElementById('btn-next').textContent = currentQ === questions.length - 1 ? 'See result' : 'next';
 }
 
 
+// --- updateSlider(el, id, unit) ---
+// Called on every slider drag. Updates the live readout display and saves the answer.
+function updateSlider(el, id, unit) {
+  answers[id] = parseInt(el.value);
+  document.getElementById('readout').textContent = el.value + ' ' + unit;
+}
 
 
+// USED AI TO DO THIS PART!
 
-
-//USED AI TO DO THIS PART!
+// scoring factors: warmth match, style match, vibe match, color bonus, priority boost.
 function pickJacket() {
-  var temp   = answers['temperature'] || 0;
-  var wind   = answers['wind']        || 'none';
-  var precip = answers['precipitation'] || 'none';
-  var activity  = answers['activity']   || 'casual';
-  var wantToFeel = answers['wantToFeel'] || 'normal';
-  var howLong = answers['howLong']    || 'short';
-  var priority = answers['priority']  || 'both';
+  var temp = answers.temperature
+  var wind = answers.wind
+  var precip = answers.precipitation
+  var activity = answers.activity
+  var wantToFeel = answers.wantToFeel
+  var howLong = answers.howLong
+  var priority = answers.priority
 
   var scores = jackets.map(function(j) {
     var score = 0;
 
-    // Needed warmth from temperature
+    // Figure out how warm a jacket needs to be based on temperature
     var needed = temp <= -10 ? 5 : temp <= -5 ? 4 : temp <= 0 ? 4 : temp <= 5 ? 3 : temp <= 10 ? 2 : 1;
-    if (wind === 'high')     needed = Math.min(5, needed + 1);
-    if (precip !== 'none')   needed = Math.min(5, needed + 1);
-    if (howLong === 'long')  needed = Math.min(5, needed + 1);
-
-    var warmthScore = (5 - Math.abs(j.warmth - needed)) * 2;
+    if (wind === 'high')    needed = Math.min(5, needed + 1); // wind makes it feel colder
+    if (precip !== 'none')  needed = Math.min(5, needed + 1); // rain/snow = need more warmth
+    if (howLong === 'long') needed = Math.min(5, needed + 1); // longer outside = need more warmth
+    var warmthScore = (5 - Math.abs(j.warmth - needed)) * 2;  // closer to needed = higher score
     score += warmthScore;
-    if (priority === 'warmth') score += warmthScore;
+    if (priority === 'warmth') score += warmthScore; // double warmth score if user prioritises it
+  
+    if (j.style === activity) score += 5; // jacket style matches what user is doing
 
-    // Style match
-    if (j.style === activity) score += 5;
-
-    // Vibe match
-    if (j.vibe === wantToFeel) score += 6;
-    if (wantToFeel === 'happy'     && j.color  === 'bright') score += 3;
-    if (wantToFeel === 'confident' && j.color  === 'dark')   score += 2;
-    if (priority === 'style' && j.vibe === wantToFeel)       score += 4;
+    if (j.vibe === wantToFeel) score += 6; // jacket vibe matches desired feeling
+    if (wantToFeel === 'happy' && j.color === 'bright') score += 3; // bright colors = happy
+    if (wantToFeel === 'confident' && j.color === 'dark') score += 2; // dark colors = confident
+    if (priority === 'style' && j.vibe === wantToFeel) score += 4; // style priority bonus
 
     return { jacket: j, score: score };
   });
 
+  // Sort highest score first and pick the winner
   scores.sort(function(a, b) { return b.score - a.score; });
   var winner = scores[0].jacket;
 
-  localStorage.setItem('jacketResult', JSON.stringify(winner));
-
-  // Show result
   document.getElementById('result-name').textContent = winner.name;
 
   var box = document.getElementById('result-img-box');
-  if (winner.image && winner.image !== '') {
-    box.innerHTML = '<img src="' + winner.image + '" style="width:100%;height:100%;object-fit:contain;border-radius:16px;">';
-  } else {
-    box.innerHTML = '';
-    box.style.background = '#ccc';
-  }
+  box.innerHTML        = winner.image ? '<img src="' + winner.image + '">' : '';
 
-  // Reason
+  // Build a short sentence explaining why this jacket was chosen
   var feelMap = { confident:'powerful', cozy:'cozy', cool:'effortlessly cool', happy:'bright', normal:'low-key' };
   var actMap  = { formal:'your work day', casual:'running errands', sporty:'staying active', cozy:'a chill day' };
   var parts = ['It is ' + temp + ' C outside'];
@@ -226,8 +197,9 @@ function pickJacket() {
   if (actMap[activity])    parts.push('you have ' + actMap[activity]);
   document.getElementById('result-reason').textContent = parts.join(', ') + '. ' + winner.name + ' is the pick.';
 
-  showScreen('screen-result');
+  show('screen-result');
 }
+
 </script>
 </body>
 </html>
